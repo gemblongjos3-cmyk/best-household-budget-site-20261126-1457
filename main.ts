@@ -79,6 +79,15 @@ if (txCount !== 25) fail(`data.js holds ${txCount} transactions, the site promis
 const spentTotal = txAmounts.reduce((s, n) => s + n, 0);
 if (incomeTotal !== 7145) fail(`income rows sum to $${incomeTotal}, expected $7,145`);
 if (spentTotal !== 4594) fail(`transactions sum to $${spentTotal}, expected $4,594`);
+// The trend chart's November bar must reconcile with the ledger too: its
+// income and spending cells are the same month's totals, not a second copy
+// of the numbers that could drift apart when the data changes.
+const trendBlock = dataSrc.slice(dataSrc.indexOf('export const trend = ['), dataSrc.indexOf('];', dataSrc.indexOf('export const trend = [')));
+const novRow = [...trendBlock.matchAll(/\['Nov', (\d+), (\d+), (\d+)\]/g)][0];
+if (!novRow) fail('trend chart is missing its November row');
+if (Number(novRow[1]) !== incomeTotal || Number(novRow[2]) !== spentTotal) {
+  fail(`trend November row [${novRow[1]}, ${novRow[2]}] does not match ledger income $${incomeTotal} / spending $${spentTotal}`);
+}
 const appFiles = readdirSync(join(here, 'app'));
 if (!appFiles.includes('main.js') || !appFiles.includes('charts.js') || !appFiles.includes('style.css')) {
   fail(`app/ is incomplete: ${appFiles.join(', ')}`);
